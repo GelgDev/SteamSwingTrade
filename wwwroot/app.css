@@ -1,0 +1,274 @@
+:root {
+    --bg-body: #f3f4f6;
+    --bg-card: #ffffff;
+    --text-main: #333333;
+    --text-muted: #767676;
+    --border-color: #e5e7eb;
+    --primary: #2a475e;
+    --accent: #66c0f4;
+    --success: #10b981;
+    --danger: #ef4444;
+    --shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+}
+
+[data-theme="dark"] {
+    --bg-body: #171a21;
+    --bg-card: #1b2838;
+    --text-main: #e1e9f0;
+    --text-muted: #8a96a0;
+    --border-color: #2e353f;
+    --primary: #66c0f4;
+    --accent: #2a475e;
+    --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+}
+
+/* Transições */
+html, body, .top-navbar, .sticky-wrapper, .minimal-card, .data-row, .header-row, .price-tag {
+    transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+}
+
+html, body {
+    font-family: 'Inter', sans-serif;
+    background-color: var(--bg-body);
+    color: var(--text-main);
+    margin: 0;
+    padding: 0;
+}
+
+/* 1. NAVBAR */
+.top-navbar {
+    position: sticky;
+    top: 0;
+    z-index: 1030;
+    background-color: var(--bg-body);
+    border-bottom: 1px solid var(--border-color);
+    height: 70px;
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+}
+
+/* 2. WRAPPER FIXO (Filtros + Legenda) */
+.sticky-wrapper {
+    position: sticky;
+    top: 70px;
+    z-index: 1020;
+    background-color: var(--bg-body);
+    padding-top: 1rem;
+    padding-bottom: 0.5rem; /* Pequeno espaço antes dos dados */
+    /* REMOVIDO: qualquer borda ou sombra aqui */
+}
+
+.container-limit {
+    width: 100%;
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 0 2rem;
+}
+
+/* --- GRID SYSTEM --- */
+.grid-cols-custom {
+    display: grid;
+    grid-template-columns: 50px 80px 1fr 120px 120px 100px 140px;
+    gap: 1rem;
+    align-items: center;
+}
+
+/* 3. HEADER DA TABELA (Legendas) */
+.header-row {
+    padding: 0.5rem 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    /* ALTERADO: Fundo igual ao do body para sumir visualmente como "bloco" */
+    background-color: var(--bg-body);
+    border: none;
+    border-radius: 0;
+}
+
+/* 4. LINHAS DE DADOS */
+.data-list {
+    padding-top: 0;
+    padding-bottom: 2rem;
+}
+
+.data-row {
+    background-color: var(--bg-card);
+    /* Mantida a linha entre as skins */
+    border-bottom: 1px solid var(--border-color);
+    padding: 0.8rem 0.5rem;
+    font-size: 0.9rem;
+    margin-bottom: 0;
+}
+
+    .data-row:first-child {
+        border-top: 1px solid var(--border-color);
+        border-top-left-radius: 8px;
+        border-top-right-radius: 8px;
+    }
+
+    .data-row:last-child {
+        border-bottom: 1px solid var(--border-color); /* Fecha o último */
+        border-bottom-left-radius: 8px;
+        border-bottom-right-radius: 8px;
+    }
+
+    .data-row:hover {
+        background-color: rgba(255,255,255,0.03);
+    }
+
+/* --- NOVO: Tags de Preço --- */
+.price-tag {
+    display: inline-block;
+    background-color: var(--bg-body); /* Contraste sutil com o card branco */
+    border: 1px solid var(--border-color);
+    padding: 2px 6px;
+    margin: 2px;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+/* Estilos dos Filtros */
+.minimal-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 1.5rem;
+    overflow: hidden;
+    margin-bottom: 0.5rem;
+    transition: padding-bottom 0.4s ease;
+}
+
+    .minimal-card.is-collapsed {
+        padding-bottom: 0;
+        margin-bottom: 0;
+    }
+
+.filter-card-header {
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 0.5rem;
+    transition: padding-bottom 0.4s ease;
+}
+
+.minimal-card.is-collapsed .filter-card-header {
+    padding-bottom: 1.5rem;
+    margin-bottom: 0;
+}
+
+.filter-content {
+    max-height: 1000px;
+    opacity: 1;
+    overflow: hidden;
+    transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease;
+}
+
+    .filter-content.collapsed {
+        max-height: 0;
+        opacity: 0;
+    }
+
+/* Helpers & UI */
+.text-main {
+    color: var(--text-main);
+}
+
+.section-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-bottom: 0.75rem;
+    display: block;
+}
+
+.btn-filter {
+    border: 1px solid var(--border-color);
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 0.4rem 0.8rem;
+    border-radius: 6px;
+    transition: all 0.2s ease;
+}
+
+    .btn-filter:hover {
+        background: var(--border-color);
+        color: var(--text-main);
+    }
+
+    .btn-filter.active {
+        background: var(--primary);
+        color: #fff;
+        border-color: var(--primary);
+    }
+
+.toggle-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+    .toggle-row:last-child {
+        border-bottom: none;
+    }
+
+.form-check-input {
+    width: 3em;
+    height: 1.5em;
+    cursor: pointer;
+    background-color: var(--border-color);
+    border-color: var(--border-color);
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23fff'/%3e%3c/svg%3e");
+}
+
+    .form-check-input:checked {
+        background-color: var(--success);
+        border-color: var(--success);
+    }
+
+.fade-in {
+    animation: fadeIn 0.5s ease-in-out;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+.bg-light-subtle {
+    background-color: rgba(0,0,0,0.02);
+}
+
+@media (max-width: 768px) {
+    .container-limit {
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+
+    .grid-cols-custom {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        align-items: flex-start;
+        padding: 1rem;
+    }
+
+    .header-row {
+        display: none;
+    }
+}

@@ -1,0 +1,314 @@
+﻿@page "/"
+@using SteamMarketScreener.Models
+@using SteamMarketScreener.Services
+@using SteamMarketScreener.Enums
+@using System.Globalization
+@inject SteamMarketService MarketService
+@rendermode InteractiveServer
+
+<PageTitle>Steam Market List</PageTitle>
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger alert-dismissible fade show mb-4 shadow-sm mx-4 mt-3" role="alert">
+        <strong>Erro:</strong> @errorMessage
+        <button type="button" class="btn-close" @onclick="() => errorMessage = null"></button>
+    </div>
+}
+
+<div class="sticky-wrapper">
+    <div class="container-limit">
+
+        <div class="minimal-card mb-0 @(isFilterCollapsed ? "is-collapsed" : "")">
+            <div class="filter-card-header" @onclick="ToggleFilterPanel">
+                <div class="d-flex align-items-center gap-3">
+                    <h6 class="m-0 fw-bold text-uppercase text-muted d-flex align-items-center gap-2" style="font-size: 0.85rem; letter-spacing: 0.05em;">
+                        <span>⚡ Filtros & Configuração</span>
+                    </h6>
+                    @if (isFilterCollapsed)
+                    {
+                        <div class="d-flex gap-2 fade-in">
+                            <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 fw-normal">@selectedWeapons.Count Armas</span>
+                            <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25 fw-normal">@selectedWears.Count Qualidades</span>
+                            <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 fw-normal">$ @taxaDolar</span>
+                        </div>
+                    }
+                </div>
+                <small class="text-muted">@(isFilterCollapsed ? "Mostrar ▼" : "Ocultar ▲")</small>
+            </div>
+
+            <div class="filter-content @(isFilterCollapsed ? "collapsed" : "")">
+                <hr class="my-3 opacity-25">
+                <div class="row g-5">
+                    <div class="col-lg-4 border-end border-secondary-subtle">
+                        <div class="mb-4">
+                            <span class="section-label">Armas</span>
+                            <div class="d-flex flex-wrap gap-2">
+                                @foreach (var weapon in Enum.GetValues<WeaponType>())
+                                {
+                                    var isSelected = selectedWeapons.Contains(weapon);
+                                    <button type="button" class="btn-filter @(isSelected ? "active" : "")" @onclick="() => ToggleWeapon(weapon)">@weapon</button>
+                                }
+                            </div>
+                        </div>
+                        <div>
+                            <span class="section-label">Qualidade (Wear)</span>
+                            <div class="d-flex flex-wrap gap-2">
+                                @foreach (var wear in Enum.GetValues<SkinCondition>())
+                                {
+                                    var isSelected = selectedWears.Contains(wear);
+                                    <button type="button" class="btn-filter @(isSelected ? "active" : "")" @onclick="() => ToggleWear(wear)">@GetWearLabel(wear)</button>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-4 border-end border-secondary-subtle">
+                        <span class="section-label mb-3">Filtros de Categoria</span>
+                        <div class="d-flex flex-column">
+                            @foreach (var q in Enum.GetValues<SkinQuality>())
+                            {
+                                bool isChecked = selectedQualities.Contains(q);
+                                <div class="toggle-row">
+                                    <span class="fw-bold" style="font-size: 0.9rem;">@q</span>
+                                    <div class="form-check form-switch mb-0">
+                                        <input class="form-check-input" type="checkbox" checked="@isChecked" @onchange="() => ToggleQuality(q)">
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                    <div class="col-lg-4 d-flex flex-column justify-content-between">
+                        <div>
+                            <span class="section-label">Configuração Câmbio</span>
+                            <div class="input-group">
+                                <span class="input-group-text bg-transparent border-end-0 text-muted">$</span>
+                                <input type="number" @bind="taxaDolar" step="0.01" class="form-control border-start-0" />
+                            </div>
+                        </div>
+                        <button class="btn btn-primary w-100 py-3 fw-bold shadow-sm mt-4" @onclick="SearchSkins" disabled="@isLoading">
+                            @if (isLoading && !skins.Any())
+                            {
+                                <span class="spinner-border spinner-border-sm me-2"></span>
+                                <span>Buscando...</span>
+ }
+else
+{
+                                <span>Iniciar Busca</span>
+                            }
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @if (skins.Any())
+        {
+            <div class="header-row grid-cols-custom fade-in">
+                <div class="text-center"></div>
+                <div class="text-center">IMG</div>
+                <div>SKIN</div>
+                <div>VENDA</div>
+                <div>BUY ORDER</div>
+                <div class="text-center">LUCRO</div>
+                <div class="text-center">AÇÃO</div>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="container-limit data-list">
+    @if (skins.Any())
+    {
+        @foreach (var skin in skins)
+        {
+            <div class="data-row fade-in">
+                <div class="grid-cols-custom">
+
+                    <div class="text-center" style="cursor:pointer;" @onclick="() => ToggleExpand(skin)">
+                        <span class="text-muted fs-5">@(skin.IsExpanded ? "▼" : "▶")</span>
+                    </div>
+
+                    <div class="text-center">
+                        <img src="@skin.ImagemUrl" height="35" alt="skin" style="opacity: 0.9;" />
+                    </div>
+
+                    <div class="fw-bold text-truncate" title="@skin.NomeSkin">
+                        @skin.NomeSkin
+                    </div>
+
+                    <div class="text-primary fw-bold">
+                        @skin.PrecoVendaAtual.ToString("C", new CultureInfo("pt-BR"))
+                    </div>
+
+                    <div>
+                        @if (skin.BuyOrderAlvo > 0)
+                        {
+                            @skin.BuyOrderAlvo.ToString("C", new CultureInfo("pt-BR"))
+                        }
+                        else if (skin.BuyOrderAlvo == -1)
+                        {
+
+                            <span class="spinner-border spinner-border-sm text-muted"></span>
+                        }
+                        else
+                        {
+
+                            <span class="text-muted small">?</span>
+                        }
+                    </div>
+
+                    <div class="text-center">
+                        @if (skin.MediaMinimosSemanal > 0)
+                        {
+                            if (skin.ValeApena)
+                            {
+                                <span class="badge bg-success fw-normal">SIM</span>
+                            }
+                            else
+                            {
+
+                                <span class="badge bg-danger fw-normal">NÃO</span>
+                            }
+                        }
+                        else
+                        {
+
+                            <span class="text-muted small">-</span>
+                        }
+                    </div>
+
+                    <div class="text-center">
+                        @if (skin.BuyOrderAlvo == 0)
+                        {
+                            <button class="btn btn-sm btn-outline-primary px-3" @onclick="() => AnalisarSkin(skin)" disabled="@isCooldown">
+                                @(isCooldown ? "..." : "Analisar")
+                            </button>
+                        }
+                        else
+                        {
+                            <a href="@skin.LinkMarket" target="_blank" class="btn btn-sm btn-success px-3">Comprar</a>
+                        }
+                    </div>
+                </div>
+
+                @if (skin.IsExpanded)
+                {
+                    <div class="border-top border-light-subtle mt-3 pt-3 bg-light-subtle rounded-bottom p-4">
+                        <div class="row align-items-center g-4">
+                            <div class="col-md-4 text-center border-end border-secondary-subtle">
+                                <small class="text-muted fw-bold text-uppercase d-block mb-2">Média Baixas</small>
+                                <h3 class="text-danger fw-bold mb-3">@skin.MediaMinimosSemanal.ToString("C", new CultureInfo("pt-BR"))</h3>
+
+                                <div class="d-flex flex-wrap justify-content-center gap-1 px-2">
+                                    @foreach (var p in skin.ListaPrecosMinimosUsados)
+                                    {
+                                        <span class="price-tag">@p.ToString("N2")</span>
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="col-md-4 text-center">
+                                <h4 class="mb-1 text-muted">@skin.VolatilidadeFormatada</h4>
+                                @if (skin.ValeApena)
+                                {
+                                    <div class="text-success fw-bold mt-2">LUCRO: @skin.LucroSwingEstimado.ToString("C", new CultureInfo("pt-BR"))</div>
+                                }
+                                else
+                                {
+                                    <div class="text-danger fw-bold mt-2">PREJUÍZO: @Math.Abs(skin.LucroSwingEstimado).ToString("C", new CultureInfo("pt-BR"))</div>
+                                }
+                            </div>
+
+                            <div class="col-md-4 text-center border-start border-secondary-subtle">
+                                <small class="text-muted fw-bold text-uppercase d-block mb-2">Média Altas</small>
+                                <h3 class="text-success fw-bold mb-3">@skin.MediaMaximosSemanal.ToString("C", new CultureInfo("pt-BR"))</h3>
+
+                                <div class="d-flex flex-wrap justify-content-center gap-1 px-2">
+                                    @foreach (var p in skin.ListaPrecosMaximosUsados)
+                                    {
+                                        <span class="price-tag">@p.ToString("N2")</span>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+
+        @if (hasSearched)
+        {
+            <div class="text-center mb-5 mt-4">
+                <button class="btn btn-outline-secondary w-100 py-3 shadow-sm" @onclick="LoadMoreSkins" disabled="@isLoading">
+                    @if (isLoading)
+                    {
+                        <span class="spinner-border spinner-border-sm me-2"></span>
+                    }
+                    else
+                    {
+
+                        <span>Carregar Mais Skins (@currentStart)</span>
+                    }
+                </button>
+            </div>
+        }
+    }
+</div>
+
+@code {
+    private bool isFilterCollapsed = false;
+    private void ToggleFilterPanel() { isFilterCollapsed = !isFilterCollapsed; }
+
+    private decimal taxaDolar = 5.45m;
+    private HashSet<SkinQuality> selectedQualities = new() { SkinQuality.Normal };
+    private HashSet<SkinCondition> selectedWears = new() { SkinCondition.FieldTested, SkinCondition.MinimalWear };
+    private HashSet<WeaponType> selectedWeapons = new() { WeaponType.Ak47 };
+
+    private List<SkinOpportunity> skins = new();
+    private bool isLoading = false;
+    private bool hasSearched = false;
+    private int currentStart = 0;
+    private string? errorMessage = null;
+    private bool isCooldown = false;
+
+    private string GetWearLabel(SkinCondition w) => w switch { SkinCondition.FactoryNew => "FN", SkinCondition.MinimalWear => "MW", SkinCondition.FieldTested => "FT", SkinCondition.WellWorn => "WW", SkinCondition.BattleScarred => "BS", _ => w.ToString() };
+    private void ToggleWeapon(WeaponType w) { if (selectedWeapons.Contains(w)) selectedWeapons.Remove(w); else selectedWeapons.Add(w); }
+    private void ToggleWear(SkinCondition w) { if (selectedWears.Contains(w)) selectedWears.Remove(w); else selectedWears.Add(w); }
+    private void ToggleQuality(SkinQuality q) { if (selectedQualities.Contains(q)) selectedQualities.Remove(q); else selectedQualities.Add(q); }
+
+    private async Task SearchSkins()
+    {
+        if (selectedWeapons.Count == 0 || selectedWears.Count == 0 || selectedQualities.Count == 0) return;
+        isLoading = true; hasSearched = true; errorMessage = null; currentStart = 0; skins.Clear();
+        isFilterCollapsed = true;
+        try
+        {
+            var novosResultados = await MarketService.SearchSkinsAsync(selectedWeapons.ToList(), selectedWears.ToList(), selectedQualities.ToList(), currentStart, taxaDolar);
+            skins.AddRange(novosResultados); currentStart += novosResultados.Count;
+        }
+        catch (Exception ex) { errorMessage = ex.Message; }
+        isLoading = false;
+    }
+
+    private async Task LoadMoreSkins()
+    {
+        isLoading = true; errorMessage = null;
+        try
+        {
+            var maisResultados = await MarketService.SearchSkinsAsync(selectedWeapons.ToList(), selectedWears.ToList(), selectedQualities.ToList(), currentStart, taxaDolar);
+            if (maisResultados.Any()) { skins.AddRange(maisResultados); currentStart += maisResultados.Count; }
+        }
+        catch (Exception ex) { errorMessage = ex.Message; }
+        isLoading = false; StateHasChanged();
+    }
+
+    private async Task AnalisarSkin(SkinOpportunity skin)
+    {
+        if (isCooldown) return;
+        isCooldown = true; skin.BuyOrderAlvo = -1; StateHasChanged();
+        try { await MarketService.AnalisarSkinCompletaAsync(skin, taxaDolar); skin.IsExpanded = true; StateHasChanged(); } catch (Exception ex) { Console.WriteLine(ex.Message); skin.BuyOrderAlvo = 0; StateHasChanged(); }
+        await Task.Delay(5000); isCooldown = false; StateHasChanged();
+    }
+
+    private void ToggleExpand(SkinOpportunity skin) { skin.IsExpanded = !skin.IsExpanded; }
+}

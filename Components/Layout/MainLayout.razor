@@ -1,0 +1,55 @@
+﻿@inherits LayoutComponentBase
+@inject IJSRuntime JSRuntime
+
+<div class="app-layout">
+    <header class="top-navbar glass-card rounded-0 border-top-0 border-start-0 border-end-0 mb-0">
+        <div class="container-fluid d-flex justify-content-between align-items-center">
+
+            <a href="/" class="d-flex align-items-center text-decoration-none">
+                <span class="fs-2 me-2">🔫</span>
+                <div>
+                    <h5 class="mb-0 fw-black text-main">Steam Skin Sniper</h5>
+                    <small class="text-muted" style="font-size: 0.75rem;">Market Monitor Tool</small>
+                </div>
+            </a>
+
+            <button class="btn btn-outline-secondary rounded-circle p-2 d-flex align-items-center justify-content-center shadow-sm"
+                    @onclick="ToggleTheme"
+                    title="Alternar Tema"
+                    style="width: 40px; height: 40px;">
+                @(isDark ? "☀️" : "🌙")
+            </button>
+        </div>
+    </header>
+
+    <main class="main-content">
+        @Body
+    </main>
+</div>
+
+@code {
+    private bool isDark = true;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            // Tenta recuperar tema salvo ou define dark como padrão
+            var savedTheme = await JSRuntime.InvokeAsync<string>("localStorage.getItem", "theme");
+            isDark = savedTheme != "light"; // Se for null ou 'dark', fica true
+            await ToggleThemeInternal(isDark ? "dark" : "light");
+            StateHasChanged();
+        }
+    }
+
+    private async Task ToggleTheme()
+    {
+        isDark = !isDark;
+        await ToggleThemeInternal(isDark ? "dark" : "light");
+    }
+
+    private async Task ToggleThemeInternal(string theme)
+    {
+        await JSRuntime.InvokeVoidAsync("toggleTheme", theme);
+    }
+}
